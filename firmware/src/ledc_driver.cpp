@@ -196,10 +196,10 @@ void LedcDriver::applyOutputs() {
         appliedValues.fan   = 0.0f;
     } else if (pinTestValues.active) {
         // Individual raw GPIO diagnostic mode: drive each physical pin independently
-        applySingleLedPin(18, LEDC_CHANNEL_BLUE1, blue1Attached, pinTestValues.gpio18);
-        applySingleLedPin(19, LEDC_CHANNEL_BLUE2, blue2Attached, pinTestValues.gpio19);
+        applySingleLedPin(18, LEDC_CHANNEL_UV,    uvAttached,    pinTestValues.gpio18);
+        applySingleLedPin(19, LEDC_CHANNEL_BLUE1, blue1Attached, pinTestValues.gpio19);
+        applySingleLedPin(32, LEDC_CHANNEL_BLUE2, blue2Attached, pinTestValues.gpio32);
         applySingleLedPin(33, LEDC_CHANNEL_WHITE, whiteAttached, pinTestValues.gpio33);
-        applySingleLedPin(32, LEDC_CHANNEL_UV,    uvAttached,    pinTestValues.gpio32);
     } else {
         // Normal channel mode
         applySingleLedPin(PIN_LED_BLUE1, LEDC_CHANNEL_BLUE1, blue1Attached, appliedValues.blue);

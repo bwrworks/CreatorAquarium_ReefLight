@@ -1,7 +1,7 @@
 export type Channels = {
-  blue: number;   // 0-100% (10x Royal Blue, GPIO 18+19)
+  blue: number;   // 0-100% (10x Royal Blue, GPIO 19+32)
   white: number;  // 0-100% (4x Day White, GPIO 33)
-  uv: number;     // 0-100% (2x Actinic UV, GPIO 32)
+  uv: number;     // 0-100% (2x Actinic UV, GPIO 18)
 };
 
 export type PinTestState = {

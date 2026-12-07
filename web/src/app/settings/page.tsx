@@ -533,7 +533,7 @@ export default function SettingsPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.74rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.35rem 0', borderBottom: '1px solid var(--border-subtle)' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Royal Blue (10x LEDs)</span>
-                  <span style={{ color: '#60a5fa', fontWeight: 700, fontFamily: 'monospace' }}>GPIO 18 [6x] + GPIO 19 [4x]</span>
+                  <span style={{ color: '#60a5fa', fontWeight: 700, fontFamily: 'monospace' }}>GPIO 19 + GPIO 32</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.35rem 0', borderBottom: '1px solid var(--border-subtle)' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Day White (4x LEDs)</span>
@@ -541,7 +541,7 @@ export default function SettingsPage() {
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.35rem 0', borderBottom: '1px solid var(--border-subtle)' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Actinic UV (2x LEDs)</span>
-                  <span style={{ color: '#c084fc', fontWeight: 700, fontFamily: 'monospace' }}>GPIO 32 • 405nm</span>
+                  <span style={{ color: '#c084fc', fontWeight: 700, fontFamily: 'monospace' }}>GPIO 18 • 405nm</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.35rem 0', borderBottom: '1px solid var(--border-subtle)' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Thermal Cooling Fan</span>

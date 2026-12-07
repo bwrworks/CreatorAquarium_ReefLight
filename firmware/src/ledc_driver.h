@@ -4,9 +4,9 @@
 #include "../include/config.h"
 
 struct ChannelValues {
-    float blue;   // 0.0 - 100.0% (10x Royal Blue across GPIO 18 & 19)
+    float blue;   // 0.0 - 100.0% (10x Royal Blue across GPIO 19 & 32)
     float white;  // 0.0 - 100.0% (4x Day White on GPIO 33)
-    float uv;     // 0.0 - 100.0% (2x Actinic UV on GPIO 32)
+    float uv;     // 0.0 - 100.0% (2x Actinic UV on GPIO 18)
     float fan;    // 0.0 - 100.0%
 };
 
