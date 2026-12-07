@@ -149,23 +149,6 @@ void processSerialCommand(const String& cmd) {
         }
     }
 
-    if (c.equalsIgnoreCase("pintest off")) {
-        scheduleEngine.setPinTest(false, 0, 0, 0, 0);
-        Serial.println("[CLI] PinTest mode disabled.");
-        return;
-    }
-
-    if (c.startsWith("pintest ")) {
-        // Format: pintest <gpio18%> <gpio19%> <gpio32%> <gpio33%>
-        float g18 = 0, g19 = 0, g32 = 0, g33 = 0;
-        if (sscanf(c.c_str(), "pintest %f %f %f %f", &g18, &g19, &g32, &g33) == 4) {
-            scheduleEngine.setPinTest(true, g18, g19, g32, g33);
-            Serial.printf("[CLI] PinTest ON -> GPIO18=%.1f%% GPIO19=%.1f%% GPIO32=%.1f%% GPIO33=%.1f%%\n",
-                          g18, g19, g32, g33);
-            return;
-        }
-    }
-
     if (c.startsWith("fan ")) {
         float fan = c.substring(4).toFloat();
         scheduleEngine.setFan(fan);

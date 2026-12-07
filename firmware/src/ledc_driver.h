@@ -10,14 +10,6 @@ struct ChannelValues {
     float fan;    // 0.0 - 100.0%
 };
 
-struct PinTestValues {
-    bool active;
-    float gpio18;
-    float gpio19;
-    float gpio32;
-    float gpio33;
-};
-
 class LedcDriver {
 public:
     LedcDriver();
@@ -25,9 +17,6 @@ public:
     
     // Set channel percentage 0.0 - 100.0
     void setChannels(float blue, float white, float uv);
-    void setPinTest(bool enabled, float gpio18, float gpio19, float gpio32, float gpio33);
-    bool isPinTestActive() const { return pinTestValues.active; }
-    PinTestValues getPinTestValues() const { return pinTestValues; }
     void setFan(float fan);
     void setFanInverted(bool inverted);
     bool isFanInverted() const { return fanInverted; }
@@ -53,7 +42,6 @@ private:
     unsigned long bootMillis;
     ChannelValues targetValues;
     ChannelValues appliedValues;
-    PinTestValues pinTestValues;
     bool blue1Attached;
     bool blue2Attached;
     bool whiteAttached;
