@@ -2,7 +2,15 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import mqtt, { MqttClient } from 'mqtt';
-import { DeviceState, Channels, Schedule, WeeklyAssignment, MqttConfig } from './types';
+import { DeviceState, Channels, PinTestState, Schedule, WeeklyAssignment, MqttConfig } from './types';
+
+const defaultPinTestState: PinTestState = {
+  active: false,
+  gpio18: 0,
+  gpio19: 0,
+  gpio32: 0,
+  gpio33: 0,
+};
 
 const defaultInitialState: DeviceState = {
   mode: 'auto',
@@ -16,6 +24,7 @@ const defaultInitialState: DeviceState = {
   firmwareVersion: '1.2.9',
   masterOn: true,
   displayBrightness: 200,
+  pinTest: defaultPinTestState,
 };
 
 interface MqttContextType {
@@ -26,6 +35,7 @@ interface MqttContextType {
   config: MqttConfig;
   saveConfig: (newCfg: MqttConfig) => void;
   publishChannels: (channels: Channels) => void;
+  publishPinTest: (pinTest: PinTestState) => void;
   publishMode: (mode: 'auto' | 'manual') => void;
   publishFan: (fanPct: number) => void;
   publishFanPolarity: (inverted: boolean) => void;
@@ -203,6 +213,13 @@ export function MqttProvider({ children }: { children: React.ReactNode }) {
           ...prev,
           mode: 'manual',
           live: { ...prev.live, ...ch },
+          pinTest: defaultPinTestState,
+        }));
+      } else if (subTopic === 'pintest') {
+        const pt = payload as PinTestState;
+        setDeviceState((prev) => ({
+          ...prev,
+          pinTest: { ...pt },
         }));
       } else if (subTopic === 'mode') {
         const m = (payload as { mode: 'auto' | 'manual' }).mode;
@@ -210,6 +227,7 @@ export function MqttProvider({ children }: { children: React.ReactNode }) {
           ...prev,
           mode: m,
           manualOverrideExpiresAt: m === 'auto' ? null : prev.manualOverrideExpiresAt,
+          pinTest: defaultPinTestState,
         }));
       } else if (subTopic === 'fan') {
         const fn = (payload as { value: number }).value;
@@ -257,6 +275,7 @@ export function MqttProvider({ children }: { children: React.ReactNode }) {
   );
 
   const publishChannels = useCallback((ch: Channels) => publishCmd('channels', ch), [publishCmd]);
+  const publishPinTest = useCallback((pt: PinTestState) => publishCmd('pintest', pt), [publishCmd]);
   const publishMode = useCallback((m: 'auto' | 'manual') => publishCmd('mode', { mode: m }), [publishCmd]);
   const publishFan = useCallback((f: number) => publishCmd('fan', { value: f }), [publishCmd]);
   const publishFanPolarity = useCallback((inv: boolean) => publishCmd('fanpol', { inverted: inv }), [publishCmd]);
@@ -304,6 +323,7 @@ export function MqttProvider({ children }: { children: React.ReactNode }) {
         config,
         saveConfig,
         publishChannels,
+        publishPinTest,
         publishMode,
         publishFan,
         publishFanPolarity,

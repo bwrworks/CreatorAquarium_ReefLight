@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useDeviceMqtt } from '../../lib/MqttContext';
 import {
   Cloud,
@@ -16,6 +17,7 @@ import {
   ChevronDown,
   ChevronUp,
   Settings,
+  ArrowRight,
 } from 'lucide-react';
 
 export default function SettingsPage() {
@@ -135,6 +137,50 @@ export default function SettingsPage() {
           Display backlight, cooling fan PWM polarity, and system configurations
         </p>
       </div>
+
+      {/* Individual GPIO Pin Test Launcher */}
+      <Link
+        href="/pin-test"
+        className="card-surface"
+        style={{
+          padding: '1.1rem 1.25rem',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '0.75rem',
+          textDecoration: 'none',
+          borderColor: 'rgba(245, 158, 11, 0.3)',
+          background: 'rgba(245, 158, 11, 0.08)',
+        }}
+        id="link-settings-pin-test"
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
+          <div
+            style={{
+              width: '36px',
+              height: '36px',
+              borderRadius: '10px',
+              background: 'rgba(245, 158, 11, 0.18)',
+              color: '#fbbf24',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <Cpu size={18} />
+          </div>
+          <div>
+            <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#fbbf24' }}>
+              Individual GPIO Pin Tester
+            </div>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '0.1rem' }}>
+              Isolate GPIO 18, 19, 32, and 33 one by one to verify LED wiring
+            </div>
+          </div>
+        </div>
+        <ArrowRight size={18} color="#fbbf24" style={{ flexShrink: 0 }} />
+      </Link>
 
       {/* 1. TFT Display Backlight Brightness Control (LEDC PWM Channel 5) */}
       <div className="card-surface" style={{ padding: '1.25rem' }}>
@@ -491,11 +537,11 @@ export default function SettingsPage() {
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.35rem 0', borderBottom: '1px solid var(--border-subtle)' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Day White (4x LEDs)</span>
-                  <span style={{ color: '#38bdf8', fontWeight: 700, fontFamily: 'monospace' }}>GPIO 32 • 6500K</span>
+                  <span style={{ color: '#38bdf8', fontWeight: 700, fontFamily: 'monospace' }}>GPIO 33 • 6500K</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.35rem 0', borderBottom: '1px solid var(--border-subtle)' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Actinic UV (2x LEDs)</span>
-                  <span style={{ color: '#c084fc', fontWeight: 700, fontFamily: 'monospace' }}>GPIO 33 • 405nm</span>
+                  <span style={{ color: '#c084fc', fontWeight: 700, fontFamily: 'monospace' }}>GPIO 32 • 405nm</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.35rem 0', borderBottom: '1px solid var(--border-subtle)' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Thermal Cooling Fan</span>

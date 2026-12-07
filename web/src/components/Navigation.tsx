@@ -10,11 +10,13 @@ import {
   Activity,
   Settings,
   SunMedium,
+  Cpu,
 } from 'lucide-react';
 
 export function TopHeader() {
   const { isDeviceOnline, isSimulated, deviceState } = useDeviceMqtt();
   const isManual = deviceState.mode === 'manual';
+  const isPinTest = deviceState.pinTest?.active === true;
 
   return (
     <header className="top-header">
@@ -31,7 +33,25 @@ export function TopHeader() {
       </div>
 
       <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
-        {isManual && (
+        {isPinTest && (
+          <Link
+            href="/pin-test"
+            style={{
+              fontSize: '0.68rem',
+              fontWeight: 700,
+              padding: '0.22rem 0.55rem',
+              borderRadius: 'var(--radius-full)',
+              background: 'rgba(245, 158, 11, 0.2)',
+              color: '#fbbf24',
+              border: '1px solid rgba(245, 158, 11, 0.45)',
+              letterSpacing: '0.02em',
+              textDecoration: 'none',
+            }}
+          >
+            PIN TEST
+          </Link>
+        )}
+        {!isPinTest && isManual && (
           <div
             style={{
               fontSize: '0.68rem',
@@ -63,6 +83,7 @@ export function BottomNav() {
   const navItems = [
     { href: '/', label: 'Home', icon: Sliders },
     { href: '/schedule', label: 'Schedule', icon: Calendar },
+    { href: '/pin-test', label: 'Pin Test', icon: Cpu },
     { href: '/insights', label: 'Insights', icon: Activity },
     { href: '/settings', label: 'Settings', icon: Settings },
   ];

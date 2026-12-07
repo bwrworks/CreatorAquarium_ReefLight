@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import Link from 'next/link';
 import { useDeviceMqtt } from '../lib/MqttContext';
 import { SpectrumVisualizer } from '../components/SpectrumVisualizer';
 import { AppleControlSlider } from '../components/AppleControlSlider';
@@ -72,6 +73,7 @@ export default function HomePage() {
     deviceState,
     isDeviceOnline,
     publishChannels,
+    publishPinTest,
     publishFan,
     publishMode,
     publishMaster,
@@ -79,6 +81,7 @@ export default function HomePage() {
   } = useDeviceMqtt();
 
   const isManual = deviceState.mode === 'manual';
+  const isPinTestActive = deviceState.pinTest?.active === true;
 
   // Hardware Power states
   const isMasterOn = deviceState.masterOn ?? true;
@@ -435,6 +438,38 @@ export default function HomePage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+      {isPinTestActive && (
+        <div
+          className="card-surface"
+          style={{
+            padding: '0.85rem 1.05rem',
+            borderColor: 'rgba(245, 158, 11, 0.45)',
+            background: 'rgba(245, 158, 11, 0.12)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.75rem',
+            flexWrap: 'wrap',
+          }}
+        >
+          <div style={{ fontSize: '0.76rem', color: '#fcd34d', fontWeight: 700 }}>
+            Individual GPIO Pin Test Mode is active.
+          </div>
+          <div style={{ display: 'flex', gap: '0.45rem' }}>
+            <Link href="/pin-test" className="btn-pill" style={{ fontSize: '0.7rem', padding: '0.26rem 0.6rem', color: '#fbbf24', borderColor: 'rgba(245, 158, 11, 0.45)', textDecoration: 'none' }}>
+              Open Pin Test
+            </Link>
+            <button
+              type="button"
+              onClick={() => publishPinTest({ active: false, gpio18: 0, gpio19: 0, gpio32: 0, gpio33: 0 })}
+              className="btn-pill"
+              style={{ fontSize: '0.7rem', padding: '0.26rem 0.6rem', color: '#34d399', borderColor: 'rgba(16, 185, 129, 0.4)' }}
+            >
+              Exit Pin Test
+            </button>
+          </div>
+        </div>
+      )}
       {/* 1. Hero Control & Mode Status Card */}
       <div className="card-elevated" style={{ padding: '1.25rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>

@@ -1,7 +1,15 @@
 export type Channels = {
   blue: number;   // 0-100% (10x Royal Blue, GPIO 18+19)
-  white: number;  // 0-100% (4x Day White, GPIO 32)
-  uv: number;     // 0-100% (2x Actinic UV, GPIO 33)
+  white: number;  // 0-100% (4x Day White, GPIO 33)
+  uv: number;     // 0-100% (2x Actinic UV, GPIO 32)
+};
+
+export type PinTestState = {
+  active: boolean;
+  gpio18: number;
+  gpio19: number;
+  gpio32: number;
+  gpio33: number;
 };
 
 export type Keyframe = {
@@ -48,6 +56,7 @@ export type DeviceState = {
   fanInverted?: boolean;
   fanManualOverride?: boolean;
   displayBrightness?: number;
+  pinTest?: PinTestState;
 };
 
 export type MqttConfig = {

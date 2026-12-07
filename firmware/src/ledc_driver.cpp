@@ -4,9 +4,10 @@ LedcDriver ledcDriver;
 
 LedcDriver::LedcDriver() 
     : initialized(false), masterOn(true), fanInverted(LEDC_FAN_INVERTED_DEFAULT), softStartActive(true), bootMillis(0),
-      blueAttached(false), whiteAttached(false), uvAttached(false) {
+      blue1Attached(false), blue2Attached(false), whiteAttached(false), uvAttached(false) {
     targetValues = {0.0f, 0.0f, 0.0f, 0.0f};
     appliedValues = {0.0f, 0.0f, 0.0f, 0.0f};
+    pinTestValues = {false, 0.0f, 0.0f, 0.0f, 0.0f};
 }
 
 void LedcDriver::begin() {
@@ -25,7 +26,8 @@ void LedcDriver::begin() {
     digitalWrite(PIN_LED_UV, HIGH);
     pinMode(PIN_LED_UV, OUTPUT);
 
-    blueAttached = false;
+    blue1Attached = false;
+    blue2Attached = false;
     whiteAttached = false;
     uvAttached = false;
 
@@ -83,6 +85,29 @@ void LedcDriver::setChannels(float blue, float white, float uv) {
     // Ramps smoothly via updateSlew() to protect fish and LEDs
 }
 
+void LedcDriver::setPinTest(bool enabled, float gpio18, float gpio19, float gpio32, float gpio33) {
+    bool modeChanged = (pinTestValues.active != enabled);
+    pinTestValues.active = enabled;
+    if (enabled) {
+        pinTestValues.gpio18 = constrain(gpio18, 0.0f, 100.0f);
+        pinTestValues.gpio19 = constrain(gpio19, 0.0f, 100.0f);
+        pinTestValues.gpio32 = constrain(gpio32, 0.0f, 100.0f);
+        pinTestValues.gpio33 = constrain(gpio33, 0.0f, 100.0f);
+    } else {
+        pinTestValues.gpio18 = 0.0f;
+        pinTestValues.gpio19 = 0.0f;
+        pinTestValues.gpio32 = 0.0f;
+        pinTestValues.gpio33 = 0.0f;
+    }
+
+    if (initialized) {
+        if (modeChanged) {
+            detachAllLedPins();
+        }
+        applyOutputs();
+    }
+}
+
 void LedcDriver::setFan(float fan) {
     targetValues.fan = constrain(fan, 0.0f, 100.0f);
     appliedValues.fan = targetValues.fan;
@@ -126,98 +151,61 @@ void LedcDriver::updateSlew(float maxDeltaPercent) {
 
     ChannelValues effectiveTarget = masterOn ? targetValues : ChannelValues{0.0f, 0.0f, 0.0f, 0.0f};
 
-    appliedValues.blue  = stepValue(appliedValues.blue,  effectiveTarget.blue);
-    appliedValues.white = stepValue(appliedValues.white, effectiveTarget.white);
-    appliedValues.uv    = stepValue(appliedValues.uv,    effectiveTarget.uv);
-    appliedValues.fan   = stepValue(appliedValues.fan,   effectiveTarget.fan);
+    if (!pinTestValues.active) {
+        appliedValues.blue  = stepValue(appliedValues.blue,  effectiveTarget.blue);
+        appliedValues.white = stepValue(appliedValues.white, effectiveTarget.white);
+        appliedValues.uv    = stepValue(appliedValues.uv,    effectiveTarget.uv);
+    }
+    appliedValues.fan = stepValue(appliedValues.fan, effectiveTarget.fan);
 
     applyOutputs();
 }
 
+void LedcDriver::applySingleLedPin(uint8_t pin, uint8_t ledcChannel, bool& attached, float pct) {
+    if (pct <= 0.01f) {
+        if (attached) {
+            ledcDetachPin(pin);
+            attached = false;
+        }
+        digitalWrite(pin, HIGH);
+        pinMode(pin, OUTPUT);
+    } else {
+        uint32_t duty = pctToLedDuty(pct);
+        if (!attached) {
+            ledcAttachPin(pin, ledcChannel);
+            attached = true;
+        }
+        ledcWrite(ledcChannel, duty);
+    }
+}
+
+void LedcDriver::detachAllLedPins() {
+    applySingleLedPin(PIN_LED_BLUE1, LEDC_CHANNEL_BLUE1, blue1Attached, 0.0f);
+    applySingleLedPin(PIN_LED_BLUE2, LEDC_CHANNEL_BLUE2, blue2Attached, 0.0f);
+    applySingleLedPin(PIN_LED_WHITE, LEDC_CHANNEL_WHITE, whiteAttached, 0.0f);
+    applySingleLedPin(PIN_LED_UV,    LEDC_CHANNEL_UV,    uvAttached,    0.0f);
+}
+
 void LedcDriver::applyOutputs() {
     if (!masterOn) {
-        if (blueAttached) {
-            ledcDetachPin(PIN_LED_BLUE1);
-            ledcDetachPin(PIN_LED_BLUE2);
-            blueAttached = false;
-        }
-        if (whiteAttached) {
-            ledcDetachPin(PIN_LED_WHITE);
-            whiteAttached = false;
-        }
-        if (uvAttached) {
-            ledcDetachPin(PIN_LED_UV);
-            uvAttached = false;
-        }
-        digitalWrite(PIN_LED_BLUE1, HIGH);
-        pinMode(PIN_LED_BLUE1, OUTPUT);
-        digitalWrite(PIN_LED_BLUE2, HIGH);
-        pinMode(PIN_LED_BLUE2, OUTPUT);
-        digitalWrite(PIN_LED_WHITE, HIGH);
-        pinMode(PIN_LED_WHITE, OUTPUT);
-        digitalWrite(PIN_LED_UV, HIGH);
-        pinMode(PIN_LED_UV, OUTPUT);
+        detachAllLedPins();
 
         appliedValues.blue  = 0.0f;
         appliedValues.white = 0.0f;
         appliedValues.uv    = 0.0f;
         appliedValues.fan   = 0.0f;
+    } else if (pinTestValues.active) {
+        // Individual raw GPIO diagnostic mode: drive each physical pin independently
+        applySingleLedPin(18, LEDC_CHANNEL_BLUE1, blue1Attached, pinTestValues.gpio18);
+        applySingleLedPin(19, LEDC_CHANNEL_BLUE2, blue2Attached, pinTestValues.gpio19);
+        applySingleLedPin(33, LEDC_CHANNEL_WHITE, whiteAttached, pinTestValues.gpio33);
+        applySingleLedPin(32, LEDC_CHANNEL_UV,    uvAttached,    pinTestValues.gpio32);
     } else {
-        // Royal Blue channels (GPIO 18 & 19)
-        if (appliedValues.blue <= 0.01f) {
-            if (blueAttached) {
-                ledcDetachPin(PIN_LED_BLUE1);
-                ledcDetachPin(PIN_LED_BLUE2);
-                blueAttached = false;
-            }
-            digitalWrite(PIN_LED_BLUE1, HIGH);
-            pinMode(PIN_LED_BLUE1, OUTPUT);
-            digitalWrite(PIN_LED_BLUE2, HIGH);
-            pinMode(PIN_LED_BLUE2, OUTPUT);
-        } else {
-            uint32_t blueDuty = pctToLedDuty(appliedValues.blue);
-            if (!blueAttached) {
-                ledcAttachPin(PIN_LED_BLUE1, LEDC_CHANNEL_BLUE1);
-                ledcAttachPin(PIN_LED_BLUE2, LEDC_CHANNEL_BLUE2);
-                blueAttached = true;
-            }
-            ledcWrite(LEDC_CHANNEL_BLUE1, blueDuty);
-            ledcWrite(LEDC_CHANNEL_BLUE2, blueDuty);
-        }
-
-        // Day White channel (GPIO 32)
-        if (appliedValues.white <= 0.01f) {
-            if (whiteAttached) {
-                ledcDetachPin(PIN_LED_WHITE);
-                whiteAttached = false;
-            }
-            digitalWrite(PIN_LED_WHITE, HIGH);
-            pinMode(PIN_LED_WHITE, OUTPUT);
-        } else {
-            uint32_t whiteDuty = pctToLedDuty(appliedValues.white);
-            if (!whiteAttached) {
-                ledcAttachPin(PIN_LED_WHITE, LEDC_CHANNEL_WHITE);
-                whiteAttached = true;
-            }
-            ledcWrite(LEDC_CHANNEL_WHITE, whiteDuty);
-        }
-
-        // Actinic UV channel (GPIO 33)
-        if (appliedValues.uv <= 0.01f) {
-            if (uvAttached) {
-                ledcDetachPin(PIN_LED_UV);
-                uvAttached = false;
-            }
-            digitalWrite(PIN_LED_UV, HIGH);
-            pinMode(PIN_LED_UV, OUTPUT);
-        } else {
-            uint32_t uvDuty = pctToLedDuty(appliedValues.uv);
-            if (!uvAttached) {
-                ledcAttachPin(PIN_LED_UV, LEDC_CHANNEL_UV);
-                uvAttached = true;
-            }
-            ledcWrite(LEDC_CHANNEL_UV, uvDuty);
-        }
+        // Normal channel mode
+        applySingleLedPin(PIN_LED_BLUE1, LEDC_CHANNEL_BLUE1, blue1Attached, appliedValues.blue);
+        applySingleLedPin(PIN_LED_BLUE2, LEDC_CHANNEL_BLUE2, blue2Attached, appliedValues.blue);
+        applySingleLedPin(PIN_LED_WHITE, LEDC_CHANNEL_WHITE, whiteAttached, appliedValues.white);
+        applySingleLedPin(PIN_LED_UV,    LEDC_CHANNEL_UV,    uvAttached,    appliedValues.uv);
     }
 
     ledcWrite(LEDC_CHANNEL_FAN, pctToFanDuty(appliedValues.fan));

@@ -5,9 +5,17 @@
 
 struct ChannelValues {
     float blue;   // 0.0 - 100.0% (10x Royal Blue across GPIO 18 & 19)
-    float white;  // 0.0 - 100.0% (4x Day White on GPIO 32)
-    float uv;     // 0.0 - 100.0% (2x Actinic UV on GPIO 33)
+    float white;  // 0.0 - 100.0% (4x Day White on GPIO 33)
+    float uv;     // 0.0 - 100.0% (2x Actinic UV on GPIO 32)
     float fan;    // 0.0 - 100.0%
+};
+
+struct PinTestValues {
+    bool active;
+    float gpio18;
+    float gpio19;
+    float gpio32;
+    float gpio33;
 };
 
 class LedcDriver {
@@ -17,6 +25,9 @@ public:
     
     // Set channel percentage 0.0 - 100.0
     void setChannels(float blue, float white, float uv);
+    void setPinTest(bool enabled, float gpio18, float gpio19, float gpio32, float gpio33);
+    bool isPinTestActive() const { return pinTestValues.active; }
+    PinTestValues getPinTestValues() const { return pinTestValues; }
     void setFan(float fan);
     void setFanInverted(bool inverted);
     bool isFanInverted() const { return fanInverted; }
@@ -42,10 +53,14 @@ private:
     unsigned long bootMillis;
     ChannelValues targetValues;
     ChannelValues appliedValues;
-    bool blueAttached;
+    PinTestValues pinTestValues;
+    bool blue1Attached;
+    bool blue2Attached;
     bool whiteAttached;
     bool uvAttached;
 
+    void applySingleLedPin(uint8_t pin, uint8_t ledcChannel, bool& attached, float pct);
+    void detachAllLedPins();
     uint32_t pctToLedDuty(float pct);
     uint32_t pctToFanDuty(float pct);
 };

@@ -125,7 +125,9 @@ void ScheduleEngine::tick() {
         }
     }
 
-    if (currentMode == "manual") {
+    if (ledcDriver.isPinTestActive()) {
+        // Individual GPIO pin test active; do not overwrite test outputs with schedule or manual channel values
+    } else if (currentMode == "manual") {
         // In manual mode, targets are already set. Slew handled by LedcDriver taskFunction.
         ledcDriver.setChannels(manualValues.blue, manualValues.white, manualValues.uv);
         ledcDriver.setFan(manualValues.fan);
@@ -378,6 +380,9 @@ void ScheduleEngine::notifyTimeConfirmed() {
 void ScheduleEngine::setMode(const String& mode) {
     if (xSemaphoreTake(mutex, pdMS_TO_TICKS(200)) == pdTRUE) {
         bootHoldActive = false;
+        if (ledcDriver.isPinTestActive()) {
+            ledcDriver.setPinTest(false, 0.0f, 0.0f, 0.0f, 0.0f);
+        }
         String targetMode = (mode == "manual") ? "manual" : "auto";
         if (currentMode != targetMode) {
             currentMode = targetMode;
@@ -406,6 +411,9 @@ void ScheduleEngine::setMode(const String& mode) {
 void ScheduleEngine::setManualChannels(float b, float w, float uv) {
     if (xSemaphoreTake(mutex, pdMS_TO_TICKS(200)) == pdTRUE) {
         bootHoldActive = false;
+        if (ledcDriver.isPinTestActive()) {
+            ledcDriver.setPinTest(false, 0.0f, 0.0f, 0.0f, 0.0f);
+        }
         // Guarded mode transition: only write to NVS when mode actually flips (auto -> manual)
         // Never call storageManager.saveMode on high-frequency slider drag ticks
         if (currentMode != "manual") {
@@ -421,6 +429,23 @@ void ScheduleEngine::setManualChannels(float b, float w, float uv) {
         ledcDriver.disableSoftStart(); // Immediately bypass boot soft-start when user takes manual control
         ledcDriver.setChannels(b, w, uv);
         pendingNvsSave = true; // Defer NVS write so flash is not blocked on every slider step
+        xSemaphoreGive(mutex);
+    }
+}
+
+void ScheduleEngine::setPinTest(bool enabled, float gpio18, float gpio19, float gpio32, float gpio33) {
+    if (xSemaphoreTake(mutex, pdMS_TO_TICKS(200)) == pdTRUE) {
+        bootHoldActive = false;
+        ledcDriver.disableSoftStart();
+        ledcDriver.setPinTest(enabled, gpio18, gpio19, gpio32, gpio33);
+        if (!enabled) {
+            if (currentMode == "manual") {
+                ledcDriver.setChannels(manualValues.blue, manualValues.white, manualValues.uv);
+                ledcDriver.setFan(manualValues.fan);
+            } else if (rtcManager.isTimeConfirmed()) {
+                evaluateSchedule(rtcManager.getSecondsOfDay());
+            }
+        }
         xSemaphoreGive(mutex);
     }
 }
@@ -476,6 +501,9 @@ void ScheduleEngine::reloadConfig() {
 
 void ScheduleEngine::startAcclimation(const String& scheduleId, float startPct, int days) {
     if (xSemaphoreTake(mutex, pdMS_TO_TICKS(200)) == pdTRUE) {
+        if (ledcDriver.isPinTestActive()) {
+            ledcDriver.setPinTest(false, 0.0f, 0.0f, 0.0f, 0.0f);
+        }
         if (currentMode != "auto") {
             currentMode = "auto";
             storageManager.saveMode("auto");
@@ -545,6 +573,7 @@ DeviceStateSnapshot ScheduleEngine::getStateSnapshot(bool wifiConn, bool cloudCo
         snap.fanInverted = ledcDriver.isFanInverted();
         snap.fanManualOverride = fanManualOverride;
         snap.displayBrightness = currentDisplayBrightness;
+        snap.pinTest = ledcDriver.getPinTestValues();
 
         if (currentMode == "manual") {
             long rem = 0;

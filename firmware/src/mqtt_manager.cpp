@@ -198,7 +198,14 @@ void MqttManager::publishState() {
     doc["fanManualOverride"] = state.fanManualOverride;
     doc["displayBrightness"] = state.displayBrightness;
 
-    char buffer[1536];
+    JsonObject pt = doc["pinTest"].to<JsonObject>();
+    pt["active"] = state.pinTest.active;
+    pt["gpio18"] = round(state.pinTest.gpio18 * 10.0f) / 10.0f;
+    pt["gpio19"] = round(state.pinTest.gpio19 * 10.0f) / 10.0f;
+    pt["gpio32"] = round(state.pinTest.gpio32 * 10.0f) / 10.0f;
+    pt["gpio33"] = round(state.pinTest.gpio33 * 10.0f) / 10.0f;
+
+    char buffer[1792];
     size_t len = serializeJson(doc, buffer, sizeof(buffer));
 
     // Retained QoS 1 publish
@@ -232,6 +239,18 @@ void MqttManager::handleIncomingMessage(char* topic, byte* payload, unsigned int
             float uv = doc["uv"]    | 0.0f;
             scheduleEngine.setManualChannels(b, w, uv);
             stateDirty = true;
+        }
+    } else if (cmd == "pintest") {
+        if (!err) {
+            bool active = doc["active"] | false;
+            float g18 = doc["gpio18"] | 0.0f;
+            float g19 = doc["gpio19"] | 0.0f;
+            float g32 = doc["gpio32"] | 0.0f;
+            float g33 = doc["gpio33"] | 0.0f;
+            scheduleEngine.setPinTest(active, g18, g19, g32, g33);
+            stateDirty = true;
+            Serial.printf("[MQTT CMD] PinTest active=%s (18:%.1f%% 19:%.1f%% 32:%.1f%% 33:%.1f%%)\n",
+                          active ? "YES" : "NO", g18, g19, g32, g33);
         }
     } else if (cmd == "mode") {
         if (!err) {

@@ -26,6 +26,7 @@ struct DeviceStateSnapshot {
     bool fanInverted;
     bool fanManualOverride;
     int displayBrightness;
+    PinTestValues pinTest;
 };
 
 class ScheduleEngine {
@@ -42,6 +43,7 @@ public:
     // Mode & Manual overrides
     void setMode(const String& mode);
     void setManualChannels(float b, float w, float uv);
+    void setPinTest(bool enabled, float gpio18, float gpio19, float gpio32, float gpio33);
     void setFan(float fanPct);
     void setMasterOn(bool on);
     void setDisplayBrightness(int brightness);
