@@ -325,11 +325,10 @@ void ScheduleEngine::evaluateSchedule(int secOfDay) {
     target.white *= scale;
     target.uv    *= scale;
 
-    // Mandatory Coral Safety Rule: Automatic schedules NEVER exceed 60.0% capacity
-    const float AUTO_MAX_CAP = 60.0f;
-    target.blue  = min(target.blue,  AUTO_MAX_CAP);
-    target.white = min(target.white, AUTO_MAX_CAP);
-    target.uv    = min(target.uv,    AUTO_MAX_CAP);
+    // Clamp scheduled targets to valid 0-100% range (honors full user-scheduled intensities up to 100%)
+    target.blue  = constrain(target.blue,  0.0f, 100.0f);
+    target.white = constrain(target.white, 0.0f, 100.0f);
+    target.uv    = constrain(target.uv,    0.0f, 100.0f);
 
     ledcDriver.setChannels(target.blue, target.white, target.uv);
 
@@ -340,8 +339,8 @@ void ScheduleEngine::evaluateSchedule(int secOfDay) {
         float dynamicFan = 0.0f;
         if (totalIntensity > 0.5f) {
             // Lights ON: Smoothly scale fan strictly below 30% as requested by user
-            // 15.0% at low light up to 28.0% at max 60% capacity
-            float progress = constrain(totalIntensity / 60.0f, 0.0f, 1.0f);
+            // 15.0% at low light up to 28.0% at 100% capacity
+            float progress = constrain(totalIntensity / 100.0f, 0.0f, 1.0f);
             dynamicFan = constrain(15.0f + progress * 13.0f, 15.0f, 28.0f);
         } else {
             // Lights OFF: Fan stays strictly OFF (0%)

@@ -5,7 +5,7 @@ import paho.mqtt.client as mqtt
 
 OTA_URL = "https://raw.githubusercontent.com/bwrworks/CreatorAquarium_ReefLight/main/firmware/releases/firmware.bin"
 OTA_TOKEN = "rf_ota_9f83a27c4d1e8b6503f"
-OTA_SHA256 = "675aa71e11acb48f94e3a33a80a812b3e97420b8fe8c4a4ae8d10288b8e107b3"
+OTA_SHA256 = "27f9cd7b789e8f4559a15ca78e15670ec7bf5d31af3076a44cc3fc6c4c048d7e"
 
 def on_connect(c, u, f, rc, p=None):
     print("[MQTT Connected] Subscribing to device feedback...", flush=True)
